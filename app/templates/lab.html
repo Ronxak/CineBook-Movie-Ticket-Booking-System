@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import result_table %}
+{% block title %}SQL Lab{% endblock %}
+{% block content %}
+<h1>SQL Lab</h1>
+<p class="muted">The {{ queries|length }} project queries, loaded live from <code>DE/sql/03_queries.sql</code>. Click one to run it against the database.
+Queries that change data run inside <code>BEGIN ... ROLLBACK</code>, so the sample data is not modified.</p>
+
+<div class="lab-layout">
+  <nav class="lab-list">
+    {% for q in queries %}
+      <a href="{{ url_for('lab.run', qid=q.id) }}" class="{% if current and current.id == q.id %}active{% endif %}">
+        <b>{{ q.id }}</b> {{ q.title }}
+        {% if q.writes %}<span class="badge badge-warn">changes data</span>{% endif %}
+      </a>
+    {% endfor %}
+  </nav>
+
+  <section class="lab-main">
+    {% if current %}
+      <div class="card">
+        <h2>{{ current.id }}. {{ current.title }}</h2>
+        <p class="small"><b>Concepts:</b> {{ current.concepts }}<br><b>Used by:</b> {{ current.used_by }}</p>
+        <pre class="sql">{{ current.sql }}</pre>
+        <p>
+          <a class="btn btn-small {% if explain %}btn-ghost{% endif %}" href="{{ url_for('lab.run', qid=current.id) }}">Run</a>
+          <a class="btn btn-small {% if not explain %}btn-ghost{% endif %}" href="{{ url_for('lab.run', qid=current.id, explain=1) }}">EXPLAIN ANALYZE</a>
+        </p>
+      </div>
+      <div class="card">
+        <h3>Result</h3>
+        <p class="muted small">
+          {% if result.status %}<code>{{ result.status }}</code> · {% endif %}
+          {{ result.rows|length }} row{{ '' if result.rows|length == 1 else 's' }}{% if result.ms is not none %} · {{ result.ms }} ms{% endif %}
+          {% if result.rolled_back %} · <span class="badge badge-warn">rolled back</span>{% endif %}
+        </p>
+        {% if explain and result.columns %}
+          <pre class="plan">{% for row in result.rows %}{{ row[0] }}
+{% endfor %}</pre>
+        {% else %}
+          {{ result_table(result) }}
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="card soft">
+        <p>Pick a query on the left. Each query lists the SQL concepts it shows (JOIN, GROUP BY / HAVING, subqueries, window functions, upsert, transactions ...) and the page of the app that uses it.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

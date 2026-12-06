@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster, stars %}
+{% block title %}Movies in {{ current_city.name }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Now showing in {{ current_city.name }}</h1>
+    <p class="muted">{{ movies|length }} movie{{ '' if movies|length == 1 else 's' }} with upcoming shows. Pick a movie, choose a show, select your seats.</p>
+  </div>
+  <form class="filters" method="get">
+    <select name="language" onchange="this.form.submit()">
+      <option value="">All languages</option>
+      {% for lang in languages %}<option {% if lang == selected_language %}selected{% endif %}>{{ lang }}</option>{% endfor %}
+    </select>
+    <select name="genre" onchange="this.form.submit()">
+      <option value="">All genres</option>
+      {% for gnr in genres %}<option value="{{ gnr.genre_id }}" {% if gnr.genre_id == selected_genre %}selected{% endif %}>{{ gnr.name }}</option>{% endfor %}
+    </select>
+    {% if selected_language or selected_genre %}<a class="muted small" href="{{ url_for('public.home') }}">Clear</a>{% endif %}
+  </form>
+</section>
+
+{% if movies %}
+<div class="movie-grid">
+  {% for m in movies %}
+    <a class="movie-card" href="{{ url_for('public.movie', movie_id=m.movie_id) }}">
+      {{ poster(m) }}
+      <div class="card-body">
+        <h3>{{ m.title }}</h3>
+        <p class="muted small">{{ m.language }} · {{ m.duration_min|runtime }} · {{ m.genres or '' }}</p>
+        <p class="rating-line">
+          {% if m.rating_count %}{{ stars(m.avg_rating) }} <b>{{ m.avg_rating }}</b> <span class="muted small">({{ m.rating_count }} reviews)</span>
+          {% else %}<span class="muted small">No reviews yet</span>{% endif %}
+        </p>
+        <p class="small accent">{{ m.upcoming_shows }} upcoming show{{ '' if m.upcoming_shows == 1 else 's' }}</p>
+      </div>
+    </a>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="empty">No movies match these filters in {{ current_city.name }}.</div>
+{% endif %}
+
+{% if coming %}
+<h2 class="section-title">Coming soon</h2>
+<div class="movie-grid">
+  {% for m in coming %}
+    <a class="movie-card dim" href="{{ url_for('public.movie', movie_id=m.movie_id) }}">
+      {{ poster(m) }}
+      <div class="card-body">
+        <h3>{{ m.title }}</h3>
+        <p class="muted small">{{ m.language }} · {{ m.duration_min|runtime }} · {{ m.genres or '' }}</p>
+        <p class="small accent">Releases {{ m.release_date|day }}</p>
+      </div>
+    </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

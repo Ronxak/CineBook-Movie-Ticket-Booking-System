@@ -1,0 +1,36 @@
+{# Shows the exact SQL the backend sent to PostgreSQL. #}
+<section class="inspector wrap">
+  {% if last_action %}
+    <details class="inspector-box action" open>
+      <summary>
+        <span class="tag">Last action</span>
+        SQL run by <b>{{ last_action.title }}</b> &mdash; {{ last_action.entries|length }} statements
+      </summary>
+      <ol class="sql-list">
+        {% for e in last_action.entries %}
+          <li class="{% if e.sql in ('BEGIN;', 'COMMIT;', 'ROLLBACK;') %}tx{% endif %}">
+            <pre>{{ e.sql }}</pre>
+            {% if e.ms is not none %}<span class="meta">{{ e.ms }} ms{% if e.rows is not none %} · {{ e.rows }} row{{ '' if e.rows == 1 else 's' }}{% endif %}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </details>
+  {% endif %}
+
+  {% set log = g.get('sql_log', []) %}
+  {% set total = log | selectattr('ms') | sum(attribute='ms') %}
+  <details class="inspector-box">
+    <summary>
+      <span class="tag tag-muted">SQL inspector</span>
+      This page ran {{ log|length }} SQL statement{{ '' if log|length == 1 else 's' }} ({{ '%.2f'|format(total) }} ms) &mdash; click to see them
+    </summary>
+    <ol class="sql-list">
+      {% for e in log %}
+        <li class="{% if e.sql in ('BEGIN;', 'COMMIT;', 'ROLLBACK;', 'BEGIN', 'ROLLBACK') %}tx{% endif %}">
+          <pre>{{ e.sql }}</pre>
+          {% if e.ms is not none %}<span class="meta">{{ e.ms }} ms{% if e.rows is not none %} · {{ e.rows }} row{{ '' if e.rows == 1 else 's' }}{% endif %}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+  </details>
+</section>

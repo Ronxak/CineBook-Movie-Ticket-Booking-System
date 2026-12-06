@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster, stars %}
+{% block title %}{{ movie.title }}{% endblock %}
+{% block content %}
+<section class="movie-head">
+  {{ poster(movie, 'poster-lg') }}
+  <div class="movie-info">
+    <h1>{{ movie.title }}</h1>
+    <p class="chips">
+      <span class="chip">{{ movie.language }}</span>
+      <span class="chip">{{ movie.duration_min|runtime }}</span>
+      <span class="chip cert-{{ movie.certificate }}">{{ movie.certificate }}</span>
+      {% for gname in (movie.genres or '').split(', ') if gname %}<span class="chip chip-soft">{{ gname }}</span>{% endfor %}
+    </p>
+    <p class="synopsis">{{ movie.synopsis or '' }}</p>
+    <p class="muted small">Release date: {{ movie.release_date|day }} {{ movie.release_date.year }}</p>
+    {% if movie.rating_count %}
+      <div class="rating-box">
+        <div class="big-rating">{{ movie.avg_rating }}<span>/5</span></div>
+        <div>
+          {{ stars(movie.avg_rating) }}
+          <div class="muted small">{{ movie.rating_count }} reviews</div>
+          <div class="bars">
+            {% for b in breakdown %}
+              <div class="bar-row"><span>{{ b.rating }}&#9733;</span>
+                <div class="bar"><div style="width: {{ (100 * b.votes / movie.rating_count)|round(1) }}%"></div></div>
+                <span class="muted small">{{ b.votes }}</span></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Showtimes in {{ current_city.name }}</h2>
+  {% if dates %}
+    <div class="date-tabs">
+      {% for d in dates %}
+        <a href="{{ url_for('public.movie', movie_id=movie.movie_id, date=d.isoformat()) }}" class="date-tab {% if d == chosen %}active{% endif %}">
+          <span>{{ d.strftime('%a') }}</span><b>{{ d.day }}</b><span>{{ d.strftime('%b') }}</span>
+        </a>
+      {% endfor %}
+    </div>
+    {% for (cinema, address), shows in shows_by_cinema.items() %}
+      <div class="cinema-row">
+        <div class="cinema-name"><b>{{ cinema }}</b><span class="muted small">{{ address }}</span></div>
+        <div class="time-chips">
+          {% for s in shows %}
+            {% set level = 'full' if s.seats_left == 0 else ('few' if s.seats_left < 25 else 'ok') %}
+            <a class="time-chip {{ level }}" href="{{ url_for('public.show', show_id=s.show_id) }}">
+              <b>{{ s.starts_at|time }}</b>
+              <span>{{ s.screen_name }} · {{ s.screen_format }}</span>
+              <span>{{ s.seats_left }} seats left · from {{ s.base_price|inr }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">No shows on this day.</p>
+    {% endfor %}
+  {% elif movie.release_date > today() %}
+    <p class="muted">Coming soon &ndash; releases on <b>{{ movie.release_date|day }} {{ movie.release_date.year }}</b>. Bookings open once shows are scheduled.</p>
+  {% else %}
+    <p class="muted">No upcoming shows of this movie in {{ current_city.name }}. Try another city from the top bar.</p>
+  {% endif %}
+</section>
+
+<section class="card" id="reviews">
+  <h2>Reviews</h2>
+  {% if review_state %}
+    {% if review_state.watched %}
+      <form class="review-form" method="post" action="{{ url_for('account.save_review', movie_id=movie.movie_id) }}">
+        <b>{{ 'Update your review' if review_state.mine else 'You watched this movie - rate it!' }}</b>
+        <div class="star-input">
+          {% for i in range(5, 0, -1) %}
+            <input type="radio" id="r{{ i }}" name="rating" value="{{ i }}" {% if review_state.mine and review_state.mine.rating == i %}checked{% endif %} required>
+            <label for="r{{ i }}" title="{{ i }} stars">&#9733;</label>
+          {% endfor %}
+        </div>
+        <textarea name="comment" maxlength="500" rows="2" placeholder="What did you think? (optional)">{{ review_state.mine.comment if review_state.mine and review_state.mine.comment else '' }}</textarea>
+        <button class="btn">Save review</button>
+      </form>
+      {% if review_state.mine %}
+        <form method="post" action="{{ url_for('account.delete_review', movie_id=movie.movie_id) }}" onsubmit="return confirm('Delete your review?')">
+          <button class="link-btn danger small">Delete my review</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <p class="muted small">You can review this movie after you watch it with a CineBook ticket.</p>
+    {% endif %}
+  {% else %}
+    <p class="muted small"><a href="{{ url_for('account.login', next=request.path) }}">Sign in</a> to review movies you have watched.</p>
+  {% endif %}
+
+  {% for r in reviews %}
+    <div class="review">
+      <div>{{ stars(r.rating) }} <b>{{ r.full_name }}</b> <span class="muted small">{{ r.created_at|day }}</span></div>
+      {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
+    </div>
+  {% else %}
+    <p class="muted">No reviews yet.</p>
+  {% endfor %}
+</section>
+{% endblock %}

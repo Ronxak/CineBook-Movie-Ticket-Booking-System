@@ -1,0 +1,7 @@
+<div class="admin-nav">
+  <span class="tag">Admin</span>
+  <a href="{{ url_for('admin.dashboard') }}" class="{% if request.endpoint == 'admin.dashboard' %}active{% endif %}">Dashboard</a>
+  <a href="{{ url_for('admin.movies') }}" class="{% if request.endpoint and request.endpoint.startswith('admin.movie') %}active{% endif %}">Movies</a>
+  <a href="{{ url_for('admin.shows') }}" class="{% if request.endpoint and request.endpoint.startswith('admin.show') %}active{% endif %}">Show schedule</a>
+  <span class="muted tiny">(no login in this demo)</span>
+</div>

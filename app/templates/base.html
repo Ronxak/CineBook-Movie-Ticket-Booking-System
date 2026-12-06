@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Movies{% endblock %} · CineBook</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="{{ url_for('public.home') }}"><span class="brand-mark">&#9654;</span>CineBook</a>
+
+    <form class="city-picker" method="post" action="{{ url_for('public.set_city') }}">
+      <label for="city_id">City</label>
+      <select id="city_id" name="city_id" onchange="this.form.submit()">
+        {% for c in city_choices %}
+          <option value="{{ c.city_id }}" {% if current_city and c.city_id == current_city.city_id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+
+    <nav class="nav">
+      <a href="{{ url_for('public.home') }}" class="{% if request.endpoint and request.endpoint.startswith('public.') %}active{% endif %}">Movies</a>
+      <a href="{{ url_for('account.my_bookings') }}" class="{% if request.endpoint in ('account.my_bookings', 'account.booking') %}active{% endif %}">My bookings</a>
+      <a href="{{ url_for('admin.dashboard') }}" class="{% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}">Admin</a>
+      <a href="{{ url_for('lab.index') }}" class="{% if request.endpoint and request.endpoint.startswith('lab.') %}active{% endif %}">SQL Lab</a>
+    </nav>
+
+    <div class="account">
+      {% if customer %}
+        <span class="hello">Hi, {{ customer.full_name.split()[0] }}</span>
+        <form method="post" action="{{ url_for('account.logout') }}"><button class="link-btn">Sign out</button></form>
+      {% else %}
+        <a href="{{ url_for('account.login') }}">Sign in</a>
+        <a class="btn btn-small" href="{{ url_for('account.signup') }}">Sign up</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="wrap page">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          {% if category == 'db' %}
+            <div class="flash flash-db"><span>PostgreSQL said:</span> <code>{{ message }}</code></div>
+          {% else %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+{% include "_sql_inspector.html" %}
+
+<footer class="footer wrap">
+  CineBook · Movie ticket booking · PostgreSQL + Python (Flask, psycopg) · DBMS project
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

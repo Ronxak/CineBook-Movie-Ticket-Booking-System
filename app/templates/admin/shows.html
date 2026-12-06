@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Show schedule · Admin{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<h1>Show schedule</h1>
+
+<div class="grid-2">
+  <form class="card form" method="post" action="{{ url_for('admin.show_create') }}">
+    <h3>Schedule a new show</h3>
+    <label>Movie
+      <select name="movie_id">
+        {% for m in movies %}<option value="{{ m.movie_id }}">{{ m.title }} ({{ m.language }}, {{ m.duration_min }} min)</option>{% endfor %}
+      </select>
+    </label>
+    <label>Screen
+      <select name="screen_id">
+        {% for s in screens %}<option value="{{ s.screen_id }}">{{ s.city }} · {{ s.cinema_name }} · {{ s.screen_name }} ({{ s.screen_format }})</option>{% endfor %}
+      </select>
+    </label>
+    <label>Starts at <input type="datetime-local" name="starts_at"></label>
+    <label>Base price (₹) <input type="number" name="base_price" value="250"></label>
+    <button class="btn">Schedule show</button>
+  </form>
+  <div class="card soft small">
+    <h3>What the database checks</h3>
+    <ul>
+      <li><b>End time</b> is not typed in. Trigger <code>trg_shows_set_end_time</code> sets <code>ends_at = starts_at + duration + 15 min</code> cleaning time.</li>
+      <li><b>No clashes:</b> the <code>EXCLUDE</code> constraint <code>no_overlapping_shows</code> rejects a show that overlaps another show on the same screen.</li>
+      <li><b>Not before release:</b> the trigger refuses a show dated before the movie's release date.</li>
+      <li><b>Price</b> must be between ₹50 and ₹2,000 (<code>chk_shows_price</code>).</li>
+      <li><b>Deleting</b> a show that has bookings is blocked by <code>fk_bookings_show</code> (ON DELETE RESTRICT).</li>
+    </ul>
+  </div>
+</div>
+
+<form class="filters card" method="get">
+  <b>Upcoming shows</b>
+  <select name="cinema" onchange="this.form.submit()">
+    <option value="">All cinemas</option>
+    {% for c in cinemas %}<option value="{{ c.cinema_id }}" {% if c.cinema_id == cinema_id %}selected{% endif %}>{{ c.city }} · {{ c.name }}</option>{% endfor %}
+  </select>
+  <input type="date" name="day" value="{{ day or '' }}" onchange="this.form.submit()">
+  {% if cinema_id or day %}<a class="small" href="{{ url_for('admin.shows') }}">Clear</a>{% endif %}
+</form>
+
+<div class="table-scroll card">
+  <table class="data">
+    <thead><tr><th>#</th><th>Movie</th><th>Cinema</th><th>Screen</th><th>Starts</th><th>Ends</th><th>Base price</th><th>Sold</th><th></th></tr></thead>
+    <tbody>
+      {% for s in shows %}
+        <tr>
+          <td>{{ s.show_id }}</td><td>{{ s.title }}</td><td>{{ s.cinema_name }}, {{ s.city }}</td><td>{{ s.screen_name }}</td>
+          <td>{{ s.starts_at|dt }}</td><td>{{ s.ends_at|time }}</td><td>{{ s.base_price|inr }}</td>
+          <td>{{ s.booked_seats }}/{{ s.total_seats }} ({{ s.occupancy_pct }}%)</td>
+          <td>
+            <form method="post" action="{{ url_for('admin.show_delete', show_id=s.show_id) }}" onsubmit='return confirm({{ ("Delete show #" ~ s.show_id ~ "?")|tojson }})'>
+              <button class="btn btn-small {{ 'btn-ghost' if s.has_bookings else 'btn-danger' }}" title="{{ 'Has bookings - the database will refuse' if s.has_bookings else 'No bookings yet' }}">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="muted">No upcoming shows for this filter.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

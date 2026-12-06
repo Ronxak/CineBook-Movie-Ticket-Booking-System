@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add movie' if is_new else 'Edit movie' }} · Admin{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<form class="card form wide" method="post" novalidate>
+  <h1>{{ 'Add a movie' if is_new else 'Edit: ' ~ movie.title }}</h1>
+  <div class="form-grid">
+    <label>Title <input name="title" value="{{ movie.title or '' }}"></label>
+    <label>Language <input name="language" value="{{ movie.language or '' }}" placeholder="Hindi, English, Tamil ..."></label>
+    <label>Duration (minutes) <input name="duration_min" type="number" value="{{ movie.duration_min or '' }}"></label>
+    <label>Certificate
+      <select name="certificate">
+        {% for c in ('U', 'UA', 'A', 'S') %}<option {% if movie.certificate == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Release date <input name="release_date" type="date" value="{{ movie.release_date or '' }}"></label>
+  </div>
+  <label>Synopsis <textarea name="synopsis" rows="3">{{ movie.synopsis or '' }}</textarea></label>
+  <fieldset class="genre-box">
+    <legend>Genres (many-to-many, stored in <code>movie_genres</code>)</legend>
+    {% for gnr in genres %}
+      <label class="check"><input type="checkbox" name="genre_id" value="{{ gnr.genre_id }}" {% if gnr.genre_id in genre_ids %}checked{% endif %}> {{ gnr.name }}</label>
+    {% endfor %}
+  </fieldset>
+  {% if not is_new %}
+    <p class="muted small">Changing the duration or the release date makes the database re-check all shows of this movie (trigger <code>trg_movies_sync_show_end_times</code>): end times are recalculated, and the change is refused if two shows would overlap or a show would fall before the release date.</p>
+  {% endif %}
+  <div class="form-actions">
+    <button class="btn">{{ 'Add movie' if is_new else 'Save changes' }}</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.movies') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

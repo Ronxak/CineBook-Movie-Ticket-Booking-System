@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Booking #{{ b.booking_id }}{% endblock %}
+{% block content %}
+<div class="ticket {{ 'cancelled' if b.status == 'CANCELLED' else '' }}">
+  <div class="ticket-main">
+    <p class="muted small">Booking #{{ b.booking_id }} · {{ b.status }}</p>
+    <h1>{{ b.title }}</h1>
+    <p class="chips"><span class="chip">{{ b.language }}</span><span class="chip cert-{{ b.certificate }}">{{ b.certificate }}</span><span class="chip">{{ b.screen_format }}</span></p>
+    <dl class="ticket-grid">
+      <div><dt>Cinema</dt><dd>{{ b.cinema_name }}, {{ b.city }}</dd></div>
+      <div><dt>Screen</dt><dd>{{ b.screen_name }}</dd></div>
+      <div><dt>Show time</dt><dd>{{ b.starts_at|dt }}</dd></div>
+      <div><dt>Seats ({{ b.seat_count }})</dt><dd class="seats">{{ b.seats }}</dd></div>
+    </dl>
+  </div>
+  <div class="ticket-side">
+    <dt>Paid</dt><dd class="amount">{{ b.amount|inr }}</dd>
+    <dt>Method</dt><dd>{{ b.method }}</dd>
+    <dt>Payment</dt><dd>{{ b.payment_status }}</dd>
+    {% if b.refund_amount is not none %}<dt>Refund</dt><dd>{{ b.refund_amount|inr }}</dd>{% endif %}
+    <dt>Booked by</dt><dd>{{ b.customer_name }}</dd>
+  </div>
+</div>
+<p class="center"><a class="btn btn-ghost" href="{{ url_for('account.my_bookings') }}">Go to My bookings</a></p>
+<p class="center muted small">Open the "Last action" box below to see the exact BEGIN / INSERT / COMMIT that created this booking.</p>
+{% endblock %}

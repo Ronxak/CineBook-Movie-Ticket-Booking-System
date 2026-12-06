@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <form class="card form" method="post" novalidate>
+    <h1>Create your account</h1>
+    <label>Full name <input name="full_name" value="{{ form.full_name or '' }}" autocomplete="name"></label>
+    <label>Email <input name="email" type="text" value="{{ form.email or '' }}" autocomplete="email"></label>
+    <label>Mobile number <input name="phone" type="text" value="{{ form.phone or '' }}" placeholder="10 digits, e.g. 9876543210"></label>
+    <label>Date of birth <input name="date_of_birth" type="date" value="{{ form.date_of_birth or '' }}" max="{{ today().isoformat() }}"></label>
+    <label>Home city (optional)
+      <select name="city_id">
+        <option value="">-- choose --</option>
+        {% for c in cities %}<option value="{{ c.city_id }}" {% if form.city_id and form.city_id|int == c.city_id %}selected{% endif %}>{{ c.name }}, {{ c.state }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-block">Sign up</button>
+    <p class="muted small">Already registered? <a href="{{ url_for('account.login') }}">Sign in</a></p>
+  </form>
+
+  <aside class="card soft rules">
+    <h3>Checked by the database</h3>
+    <p class="small muted">The browser does not validate this form on purpose - PostgreSQL does. Try a wrong value to see the constraint reject it.</p>
+    <ul class="small">
+      <li><code>NOT NULL</code> name, email, phone, date of birth</li>
+      <li><code>uq_customers_email</code> - email is unique, ignoring upper/lower case</li>
+      <li><code>uq_customers_phone</code> - one account per mobile number</li>
+      <li><code>chk_customers_phone</code> - 10 digits starting with 6-9</li>
+      <li><code>chk_customers_email</code> - must look like name@domain.com</li>
+      <li><code>chk_customers_name</code> - at least 2 characters</li>
+      <li><code>fk_customers_city</code> - city must exist</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

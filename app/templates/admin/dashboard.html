@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import result_table %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<h1>Dashboard</h1>
+
+<div class="kpis">
+  <div class="kpi"><span>Revenue (active tickets)</span><b>{{ kpis.revenue|inr }}</b></div>
+  <div class="kpi"><span>Tickets sold</span><b>{{ '{:,}'.format(kpis.tickets) }}</b></div>
+  <div class="kpi"><span>Confirmed bookings</span><b>{{ '{:,}'.format(kpis.bookings) }}</b></div>
+  <div class="kpi"><span>Customers</span><b>{{ '{:,}'.format(kpis.customers) }}</b></div>
+  <div class="kpi"><span>Avg. occupancy (past shows)</span><b>{{ kpis.avg_occupancy }}%</b></div>
+  <div class="kpi"><span>Shows today</span><b>{{ kpis.shows_today }}</b></div>
+</div>
+
+<div class="grid-2">
+  {% for qid in ('Q09', 'Q13', 'Q15', 'Q12', 'Q10') %}
+    {% set rep = reports[qid] %}
+    <section class="card {% if qid in ('Q09', 'Q10', 'Q13') %}span-2{% endif %}">
+      <h3>{{ rep.query.title }}</h3>
+      <p class="muted tiny">Query <a href="{{ url_for('lab.run', qid=qid) }}">{{ qid }}</a> · {{ rep.query.concepts }} · {{ rep.result.ms }} ms</p>
+      {{ result_table(rep.result) }}
+    </section>
+  {% endfor %}
+
+  <section class="card span-2">
+    <h3>Next 24 hours: fullest shows</h3>
+    <p class="muted tiny">From view <code>v_show_occupancy</code></p>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th>Show</th><th>Movie</th><th>Cinema</th><th>Screen</th><th>Starts</th><th>Sold</th><th>Occupancy</th></tr></thead>
+        <tbody>
+          {% for s in next24 %}
+            <tr><td>#{{ s.show_id }}</td><td>{{ s.title }}</td><td>{{ s.cinema_name }}, {{ s.city }}</td><td>{{ s.screen_name }}</td>
+              <td>{{ s.starts_at|dt }}</td><td>{{ s.booked_seats }}/{{ s.total_seats }}</td>
+              <td><div class="meter"><div style="width: {{ s.occupancy_pct }}%"></div></div> {{ s.occupancy_pct }}%</td></tr>
+          {% else %}
+            <tr><td colspan="7" class="muted">No shows in the next 24 hours.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card span-2">
+    <h3>Health check of duplicated (denormalised) data</h3>
+    <p class="muted tiny">Runs <code>DE/sql/08_verify_denormalized_data.sql</code>. Every value must be 0.</p>
+    <table class="data">
+      <thead><tr><th>Check</th><th>Rows that disagree</th></tr></thead>
+      <tbody>
+        {% for c in checks %}
+          <tr><td>{{ c.check_name }}</td><td><span class="badge {{ 'badge-ok' if c.wrong_rows == 0 else 'badge-bad' }}">{{ c.wrong_rows }}</span></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

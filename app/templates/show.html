@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Select seats · {{ show.title }}{% endblock %}
+{% block content %}
+<section class="show-head">
+  <div>
+    <a class="muted small" href="{{ url_for('public.movie', movie_id=show.movie_id, date=show.starts_at.date().isoformat()) }}">&larr; All showtimes</a>
+    <h1>{{ show.title }} <span class="chip cert-{{ show.certificate }}">{{ show.certificate }}</span></h1>
+    <p class="muted">{{ show.cinema_name }}, {{ show.city }} · {{ show.screen_name }} ({{ show.screen_format }}) · <b>{{ show.starts_at|dt }}</b></p>
+  </div>
+</section>
+
+<form class="booking-layout" method="post" action="{{ url_for('public.book', show_id=show.show_id) }}" id="seat-form" data-max="{{ max_seats }}">
+  <div class="card seat-card">
+    <div class="legend">
+      <span><i class="seat-demo REGULAR"></i>Regular</span>
+      <span><i class="seat-demo PREMIUM"></i>Premium</span>
+      <span><i class="seat-demo RECLINER"></i>Recliner</span>
+      <span><i class="seat-demo booked"></i>Sold</span>
+      <span><i class="seat-demo picked"></i>Your pick</span>
+    </div>
+    <div class="screen-bar">SCREEN THIS WAY</div>
+    <div class="seat-map">
+      {% for row_label, seats in rows.items() %}
+        <div class="seat-row">
+          <span class="row-label">{{ row_label }}</span>
+          {% for s in seats %}
+            <label class="seat {{ s.seat_type }} {% if s.is_booked %}booked{% endif %}" title="{{ s.row_label }}{{ s.seat_number }} · {{ s.seat_type|title }} · {{ s.price|inr }}{% if s.is_booked %} · sold{% endif %}">
+              <input type="checkbox" name="seat_id" value="{{ s.seat_id }}" data-label="{{ s.row_label }}{{ s.seat_number }}" data-price="{{ s.price }}" {% if s.is_booked %}disabled{% elif s.seat_id in kept_seats %}checked{% endif %}>
+              <span>{{ s.seat_number }}</span>
+            </label>
+          {% endfor %}
+          <span class="row-label">{{ row_label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <aside class="card summary">
+    <h3>Ticket prices</h3>
+    <ul class="price-list">
+      {% for p in prices %}<li><span>{{ p.seat_type|title }}</span><b>{{ p.price|inr }}</b></li>{% endfor %}
+    </ul>
+    <p class="muted tiny">Price = show base price &times; seat-type multiplier, calculated by the database.</p>
+
+    <h3>Your seats</h3>
+    <p id="picked-seats" class="picked">None selected</p>
+    <p class="total-line">Total <b id="total">₹0</b></p>
+
+    <h3>Payment method</h3>
+    <div class="methods">
+      {% for m in methods %}
+        <label><input type="radio" name="method" value="{{ m }}" {% if loop.first %}checked{% endif %}> {{ m|title if m != 'UPI' else 'UPI' }}</label>
+      {% endfor %}
+    </div>
+
+    {% if customer %}
+      <button class="btn btn-block" id="book-btn" disabled>Pay &amp; book</button>
+      <p class="muted tiny">Max {{ max_seats }} seats per booking. Booking, tickets and payment are saved in one transaction.</p>
+    {% else %}
+      <button class="btn btn-block">Sign in to book</button>
+      <p class="muted tiny">Pick your seats first &ndash; they stay selected while you sign in.</p>
+    {% endif %}
+  </aside>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='seatmap.js') }}"></script>{% endblock %}

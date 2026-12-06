@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<h1>My bookings</h1>
+<p class="muted">{{ customer.full_name }} · {{ customer.email }}{% if customer.city %} · {{ customer.city }}{% endif %}</p>
+
+{% if to_review %}
+  <div class="card soft">
+    <b>Rate the movies you watched:</b>
+    {% for m in to_review %}<a class="chip chip-link" href="{{ url_for('public.movie', movie_id=m.movie_id) }}#reviews">{{ m.title }} &rarr;</a>{% endfor %}
+  </div>
+{% endif %}
+
+<h2 class="section-title">Upcoming</h2>
+{% for b in upcoming %}
+  <div class="booking-row {{ 'cancelled' if b.status == 'CANCELLED' else '' }}">
+    <div class="booking-main">
+      <a href="{{ url_for('account.booking', booking_id=b.booking_id) }}"><b>{{ b.title }}</b></a>
+      <span class="muted small">#{{ b.booking_id }} · {{ b.cinema_name }} · {{ b.screen_name }} · {{ b.starts_at|dt }}</span>
+      <span class="small">Seats {{ b.seats }} · {{ b.amount|inr }} via {{ b.method }}</span>
+    </div>
+    <div class="booking-actions">
+      {% if b.status == 'CANCELLED' %}
+        <span class="badge badge-grey">Cancelled · refund {{ b.refund_amount|inr }}</span>
+      {% elif b.can_cancel %}
+        <form method="post" action="{{ url_for('account.cancel', booking_id=b.booking_id) }}"
+              onsubmit='return confirm({{ ("Cancel booking #" ~ b.booking_id ~ "? Refund: " ~ (b.refund_if_cancelled|inr))|tojson }})'>
+          <button class="btn btn-ghost btn-small">Cancel ({{ '100%' if b.full_refund else '50%' }} refund)</button>
+        </form>
+      {% else %}
+        <span class="badge">Confirmed</span>
+      {% endif %}
+    </div>
+  </div>
+{% else %}
+  <p class="muted">No upcoming bookings. <a href="{{ url_for('public.home') }}">Find a movie</a>.</p>
+{% endfor %}
+
+<h2 class="section-title">Past</h2>
+{% for b in past %}
+  <div class="booking-row past {{ 'cancelled' if b.status == 'CANCELLED' else '' }}">
+    <div class="booking-main">
+      <a href="{{ url_for('account.booking', booking_id=b.booking_id) }}"><b>{{ b.title }}</b></a>
+      <span class="muted small">#{{ b.booking_id }} · {{ b.cinema_name }} · {{ b.starts_at|dt }}</span>
+      <span class="small">Seats {{ b.seats }} · {{ b.amount|inr }}</span>
+    </div>
+    <div class="booking-actions">
+      <span class="badge {{ 'badge-grey' if b.status == 'CANCELLED' else '' }}">{{ b.status|title }}</span>
+    </div>
+  </div>
+{% else %}
+  <p class="muted">No past bookings yet.</p>
+{% endfor %}
+<p class="muted tiny">Cancellation policy (handled in application code): full refund up to 24 hours before the show, 50% refund up to 2 hours before, no cancellation after that.</p>
+{% endblock %}

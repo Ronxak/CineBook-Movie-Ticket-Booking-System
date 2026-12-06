@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <form class="card form" method="post">
+    <h1>Sign in</h1>
+    <p class="muted small">Demo sign-in with email only (this project focuses on the database, so there are no passwords).</p>
+    <label>Email <input name="email" value="{{ email }}" autofocus></label>
+    <button class="btn btn-block">Sign in</button>
+    <p class="muted small">New here? <a href="{{ url_for('account.signup') }}">Create an account</a></p>
+  </form>
+  <aside class="card soft">
+    <h3>Sample customers</h3>
+    {% for d in demo %}
+      <form method="post"><input type="hidden" name="email" value="{{ d.email }}">
+        <button class="demo-user"><b>{{ d.full_name }}</b><span>{{ d.email }}{% if d.city %} · {{ d.city }}{% endif %}</span></button>
+      </form>
+    {% endfor %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+# CineBook: PostgreSQL 18 + the Flask web app
+#
+#   docker compose up -d --build      -> app on http://localhost:8000
+#   docker compose down -v            -> stop and delete the database volume
+#
+# On the first start PostgreSQL runs DE/sql/01_schema.sql and 02_seed.sql
+# automatically (docker-entrypoint-initdb.d), so the data is ready.
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: cinebook-db
+    environment:
+      POSTGRES_DB: cinebook
+      POSTGRES_USER: cinebook
+      POSTGRES_PASSWORD: cinebook
+      TZ: Asia/Kolkata
+    command: ["postgres", "-c", "timezone=Asia/Kolkata", "-c", "log_timezone=Asia/Kolkata"]
+    ports:
+      - "5432:5432"
+    volumes:
+      - cinebook-data:/var/lib/postgresql
+      - ./DE/sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./DE/sql/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./DE/sql:/sql:ro          # so psql inside the container can run  \i /sql/<file>
+    healthcheck:
+      # TCP check: only true once the init scripts have finished and the real server is up
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U cinebook -d cinebook"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  web:
+    build: .
+    container_name: cinebook-web
+    environment:
+      DATABASE_URL: postgresql://cinebook:cinebook@db:5432/cinebook
+      SECRET_KEY: change-this-in-production
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  cinebook-data:
